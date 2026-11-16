@@ -55,12 +55,55 @@ function htmlForms(html) {
   }));
 }
 
+test('sirve el índice estático raíz por GET y HEAD', async () => {
+  const rootPage = await fetch(`${base}/`);
+  assert.equal(rootPage.status, 200);
+  assert.match(rootPage.headers.get('content-type') || '', /^text\/html/);
+  const html = await rootPage.text();
+  assert.equal(await (await fetch(`${base}/index.html`)).text(), html);
+  const links = htmlElements(html, 'a');
+  for (const landing of landingCases) assert.ok(links.some(link => new URL(link.href, `${base}/index.html`).pathname === `/${landing.slug}/index.html`));
+  for (const route of ['/', '/index.html']) {
+    const head = await fetch(`${base}${route}`, { method: 'HEAD' });
+    assert.equal(head.status, 200);
+    assert.match(head.headers.get('content-type') || '', /^text\/html/);
+    assert.equal(await head.text(), '');
+  }
+});
+
 test('entrega la página solicitada y rechaza archivos internos', async () => {
-  const page = await fetch(`${base}/${slug}`);
+  const legacy = await fetch(`${base}/${slug}?gclid=campana&utm_source=google`, { redirect: 'manual' });
+  assert.equal(legacy.status, 308);
+  assert.equal(legacy.headers.get('location'), `/${slug}/?gclid=campana&utm_source=google`);
+  const page = await fetch(`${base}/${slug}/index.html`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /^text\/html/);
+  const directory = await fetch(`${base}/${slug}/`);
+  assert.equal(directory.status, 200);
+  assert.equal(await directory.text(), await page.text());
   const secretFile = await fetch(`${base}/server.js`);
   assert.equal(secretFile.status, 404);
+});
+
+test('las tres páginas cargan sus recursos relativos desde la URL canónica', async () => {
+  for (const landing of landingCases) {
+    const campaign = '?gclid=prueba-estatica&utm_source=google';
+    const legacy = await fetch(`${base}/${landing.slug}${campaign}`, { redirect: 'manual' });
+    assert.equal(legacy.status, 308, `${landing.name}: la URL sin barra debe redirigir`);
+    assert.equal(legacy.headers.get('location'), `/${landing.slug}/${campaign}`, `${landing.name}: la redirección debe conservar la campaña`);
+    const pageUrl = new URL(`/${landing.slug}/index.html`, base);
+    const html = await (await fetch(pageUrl)).text();
+    const directoryHtml = await (await fetch(`${base}/${landing.slug}/`)).text();
+    assert.equal(directoryHtml, html, `${landing.name}: la carpeta y su index.html deben servir el mismo documento`);
+    const styles = htmlElements(html, 'link').filter(link => link.rel === 'stylesheet');
+    const images = htmlElements(html, 'img');
+    for (const ref of [...styles.map(link => link.href), ...images.map(image => image.src)]) {
+      const url = new URL(ref, pageUrl);
+      if (url.origin !== base) continue;
+      const response = await fetch(url);
+      assert.equal(response.status, 200, `${landing.name}: recurso ausente ${url.pathname}`);
+    }
+  }
 });
 
 test('entrega los recursos compartidos sin exponer archivos fuera de assets', async () => {
@@ -142,7 +185,8 @@ const landingCases = [
 test('las tres landings muestran las mismas seis reseñas con foto, estrellas y enlace a Google', async () => {
   let reference;
   for (const landing of landingCases) {
-    const html = await (await fetch(`${base}/${landing.slug}`)).text();
+    const pageUrl = new URL(`/${landing.slug}/index.html`, base);
+    const html = await (await fetch(pageUrl)).text();
     const section = [...html.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/gi)]
       .find(match => attributes(match[1]).id === 'reviews');
     assert.ok(section, `${landing.name}: falta la sección de reseñas`);
@@ -154,7 +198,7 @@ test('las tres landings muestran las mismas seis reseñas con foto, estrellas y 
       const label = `${landing.name}, reseña ${index + 1}`;
       const image = htmlElements(card[2], 'img')[0];
       assert.ok(image?.src, `${label}: falta la foto del autor`);
-      const imageUrl = new URL(image.src, base);
+      const imageUrl = new URL(image.src, pageUrl);
       assert.ok(['http:', 'https:'].includes(imageUrl.protocol), `${label}: la foto debe tener una URL válida`);
       if (imageUrl.origin === base) {
         const response = await fetch(imageUrl);
@@ -242,7 +286,7 @@ for (const landing of landingCases) {
 
   test(`los dos formularios de ${landing.name} envían sus campos reales y conservan gclid y UTM`, async () => {
     const html = await (await fetch(`${base}/${landing.slug}`)).text();
-    const referer = `${base}/${landing.slug}?gclid=prueba-campana&utm_source=google&utm_campaign=servicio`;
+    const referer = `${base}/${landing.slug}/index.html?gclid=prueba-campana&utm_source=google&utm_campaign=servicio`;
     for (const item of htmlForms(html)) {
       received = [];
       const data = new URLSearchParams(item.controls.filter(control => control.type === 'hidden').map(control => [control.name, control.value]));

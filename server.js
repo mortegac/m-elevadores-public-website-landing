@@ -70,7 +70,8 @@ function sourceUrl(req, slug) {
   try {
     const ref = new URL(req.headers.referer);
     const base = new URL(process.env.PUBLIC_BASE_URL || `http://${req.headers.host}`);
-    if (ref.origin === base.origin && ref.pathname.replace(/\/$/, '') === '/' + slug) return ref.href;
+    const landingPaths = ['/' + slug, '/' + slug + '/', '/' + slug + '/index.html'];
+    if (ref.origin === base.origin && landingPaths.includes(ref.pathname)) return ref.href;
   } catch { /* Form requests may legitimately omit the Referer. */ }
   return fallback;
 }
@@ -123,15 +124,24 @@ async function handler(req, res) {
     return send(res, 200, receiptPage('¡Gracias!', '¡Gracias! Te contactaremos pronto.', slug, true), { 'Set-Cookie': clear, 'Cache-Control': 'no-store' });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método no permitido.', { Allow: 'GET, HEAD' });
-  if (url.pathname === '/') {
-    return send(res, 200, '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M-Elevadores</title></head><body><h1>M-Elevadores</h1><ul>' + Object.keys(ROUTES).map(slug => `<li><a href="/${slug}/">${slug.replaceAll('-', ' ')}</a></li>`).join('') + '</ul></body></html>');
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    try {
+      const data = await fs.readFile(path.join(ROOT, 'index.html'));
+      return send(res, 200, req.method === 'HEAD' ? undefined : data, { 'Cache-Control': 'no-cache' });
+    } catch { return send(res, 404, 'Página no encontrada.'); }
   }
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Ruta no válida.'); }
   const segments = pathname.split('/').filter(Boolean);
   const isAsset = segments[0] === 'assets';
   if (!segments.length || (!isAsset && !Object.hasOwn(ROUTES, segments[0])) || segments.some(s => s === '.' || s === '..' || s.startsWith('.') || s.includes('\\'))) return send(res, 404, 'Página no encontrada.');
-  if (segments.length === 1 && !isAsset) segments.push('index.html');
+  if (segments.length === 1 && !isAsset) {
+    if (pathname === '/' + segments[0]) {
+      res.writeHead(308, { Location: '/' + segments[0] + '/' + url.search, 'Cache-Control': 'no-cache' });
+      return res.end();
+    }
+    segments.push('index.html');
+  }
   const extension = path.extname(segments.at(-1)).toLowerCase();
   if (!Object.hasOwn(TYPES, extension)) return send(res, 404, 'Página no encontrada.');
   try {
