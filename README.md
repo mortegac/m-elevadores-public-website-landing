@@ -47,6 +47,8 @@ El servidor usa por defecto `https://www.melevadores.cl/api/cotizacion`. **Un en
 
 ## Adaptador de formularios para producción
 
-La conexión de formularios está pendiente por acuerdo con el usuario. La configuración estática de Vercel no ejecuta este adaptador. Si se utiliza el adaptador incluido, se necesita un entorno que ejecute Node.js y reciba las solicitudes de `/api/cotizacion` y `/gracias`; un alojamiento exclusivamente estático no puede ejecutar `server.js`. Configurar `PORT`, `PUBLIC_BASE_URL` con el origen público real y `FORM_CONFIRMATION_SECRET`, un secreto aleatorio compartido entre instancias. En desarrollo, cuando no se define el secreto, se genera uno temporal al iniciar el proceso. Ver `.env.example`; las variables deben configurarse en el entorno del proceso, no se cargan automáticamente desde ese archivo.
+En Cloudflare Pages, `npm run build:pages` prepara `dist/` con el Worker que procesa `POST /api/cotizacion` y `GET /gracias`. Cada entorno necesita su propio secreto `FORM_CONFIRMATION_SECRET`. Tanto preview como producción utilizan la API real de M-Elevadores por defecto. La respuesta de éxito del receptor habilita una confirmación firmada durante diez minutos. Para pruebas con un receptor alternativo, configura `COTIZACION_API_URL` en el entorno de prueba.
+
+El servidor local comparte el mismo adaptador. Usa `PORT` y `PUBLIC_BASE_URL` para configurar la dirección pública. En desarrollo genera un secreto temporal cuando falta `FORM_CONFIRMATION_SECRET`.
 
 El subdominio también necesita la configuración DNS y TLS del proveedor elegido. La cuenta de Google Tag Manager debe permitir el nuevo dominio y conservar sus activadores de conversiones. Confirmar con el servicio receptor la clasificación del campo `origen` antes de modificar los valores usados por el sitio actual.

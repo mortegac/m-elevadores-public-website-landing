@@ -28,7 +28,7 @@ async function collectFiles(directory) {
   return files;
 }
 
-async function build() {
+async function build({ pages = false } = {}) {
   // Validate all inputs before replacing the previous output.
   const files = ['index.html'];
   for (const directory of PUBLIC_DIRECTORIES) {
@@ -58,14 +58,18 @@ async function build() {
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.copyFile(path.join(ROOT, relative), target);
   }
-  console.log(`Build estático listo: ${files.length} archivos públicos en dist/.`);
+  if (pages) {
+    await fs.copyFile(path.join(ROOT, 'pages', 'worker.mjs'), path.join(OUTPUT, '_worker.js'));
+    await fs.copyFile(path.join(ROOT, 'pages', '_routes.json'), path.join(OUTPUT, '_routes.json'));
+  }
+  console.log(`Build listo: ${files.length} archivos públicos en dist/.`);
 }
 
 if (require.main === module) {
-  build().catch(error => {
+  build({ pages: process.argv.includes('--pages') }).catch(error => {
     console.error(`No se pudo generar el sitio estático: ${error.message}`);
     process.exitCode = 1;
   });
 }
 
-module.exports = { build };
+module.exports = { build, LANDINGS };

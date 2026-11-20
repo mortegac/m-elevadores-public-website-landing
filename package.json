@@ -6,6 +6,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/build-static.js",
+    "build:pages": "node scripts/build-static.js --pages",
     "start": "node server.js",
     "test": "node --test"
   }
