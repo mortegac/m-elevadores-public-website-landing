@@ -36,7 +36,14 @@ async function assertLocalFile(reference, baseUrl, label) {
 test('el índice raíz permite abrir las tres landings sin servidor', async () => {
   const documentUrl = pathToFileURL(path.join(root, 'index.html'));
   const html = await fs.readFile(documentUrl, 'utf8');
-  for (const link of elements(html, 'link').filter(link => link.rel === 'stylesheet')) await assertLocalFile(link.href, documentUrl, 'Índice raíz');
+  for (const link of elements(html, 'link').filter(link => ['stylesheet', 'icon'].includes(link.rel))) await assertLocalFile(link.href, documentUrl, 'Índice raíz');
+  const cards = [...html.matchAll(/<a\b[^>]*class="home-card"[^>]*>([\s\S]*?)<\/a>/gi)];
+  assert.equal(cards.length, slugs.length, 'Cada servicio debe tener una tarjeta');
+  for (const card of cards) {
+    const images = elements(card[1], 'img');
+    assert.equal(images.length, 1, 'Cada tarjeta debe tener una imagen');
+    await assertLocalFile(images[0].src, documentUrl, 'Imagen de servicio');
+  }
   const localLinks = [];
   for (const link of elements(html, 'a')) {
     const local = await assertLocalFile(link.href, documentUrl, 'Índice raíz');
@@ -50,7 +57,9 @@ for (const slug of slugs) {
     const documentUrl = pathToFileURL(path.join(root, slug, 'index.html'));
     const html = await fs.readFile(documentUrl, 'utf8');
     const styles = elements(html, 'link').filter(link => (link.rel || '').split(/\s+/).includes('stylesheet'));
-    const resources = [...styles.map(link => link.href), ...elements(html, 'img').map(image => image.src), ...elements(html, 'video').map(video => video.src)].filter(Boolean);
+    const icons = elements(html, 'link').filter(link => (link.rel || '').split(/\s+/).includes('icon'));
+    assert.ok(icons.length, 'La landing debe tener un ícono de pestaña');
+    const resources = [...styles.map(link => link.href), ...icons.map(link => link.href), ...elements(html, 'img').map(image => image.src), ...elements(html, 'video').map(video => video.src)].filter(Boolean);
     const localStyles = [];
     for (const reference of resources) {
       const local = await assertLocalFile(reference, documentUrl, slug);
