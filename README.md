@@ -10,7 +10,7 @@ Abre `index.html` directamente en el navegador para elegir una landing, o abre e
 - `instalacion-ascensores-montacargas/`
 - `mantencion-reparacion-ascensores/`
 
-También se puede subir el `index.html` raíz, las tres carpetas de landings y la carpeta `assets/` a un alojamiento de archivos estáticos, manteniendo esa estructura. Las rutas relativas funcionan tanto en la raíz de un sitio como dentro de un subdirectorio. Las fuentes, algunas imágenes, el video y Google Tag Manager se cargan desde servicios externos y requieren conexión a Internet.
+El índice raíz sirve para la revisión local. El build público incluye las tres landings y una página 404 para las rutas sin contenido. Cada landing declara `noindex` para buscadores. Las rutas relativas funcionan tanto en la raíz de un sitio como dentro de un subdirectorio. Las fuentes, algunas imágenes, el video y Google Tag Manager se cargan desde servicios externos y requieren conexión a Internet.
 
 ## Publicación estática en Vercel
 
@@ -20,7 +20,7 @@ El repositorio incluye `vercel.json` para seleccionar el preset **Other**, ejecu
 node scripts/build-static.js
 ```
 
-La carpeta generada contiene el índice, las tres landings y sus recursos públicos. Se puede subir también a otro alojamiento estático. El build reemplaza `dist/` en cada ejecución; no debe usarse para guardar archivos de trabajo. No publica el servidor, las pruebas, archivos de entorno ni metadatos de Git.
+La carpeta generada contiene las tres landings, sus recursos públicos y la página 404. Se puede subir también a otro alojamiento estático. El build reemplaza `dist/` en cada ejecución; no debe usarse para guardar archivos de trabajo. No publica el servidor, las pruebas, archivos de entorno ni metadatos de Git.
 
 En el proyecto de Vercel, la **Root Directory** debe apuntar a la raíz de este repositorio. La configuración versionada fija el comando de build y el directorio de salida; los ajustes de raíz, conexión Git, dominio y estado del deployment se administran en Vercel y no pueden verificarse únicamente con los archivos del repo. Una publicación desde Git necesita que el commit correspondiente esté en la rama conectada a Vercel.
 

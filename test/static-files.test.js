@@ -53,6 +53,19 @@ test('el índice raíz permite abrir las tres landings sin servidor', async () =
 });
 
 for (const slug of slugs) {
+  test(`${slug}: permanece disponible para campañas y excluida del índice de búsqueda`, async () => {
+    const html = await fs.readFile(path.join(root, slug, 'index.html'), 'utf8');
+    const url = new URL(`https://ventas.melevadores.cl/${slug}/`);
+    const robots = elements(html, 'meta').find(meta => meta.name === 'robots');
+    assert.equal(robots?.content, 'noindex');
+    assert.equal(elements(html, 'link').find(link => link.rel === 'canonical')?.href, url.href);
+    for (const link of elements(html, 'a').filter(link => link.href)) {
+      const target = new URL(link.href, url);
+      assert.ok(target.origin !== url.origin || !['/', '/index.html', '/index'].includes(target.pathname),
+        `La landing enlaza a la portada: ${link.href}`);
+    }
+  });
+
   test(`${slug}: estilos e imágenes se resuelven al abrir index.html directamente`, async () => {
     const documentUrl = pathToFileURL(path.join(root, slug, 'index.html'));
     const html = await fs.readFile(documentUrl, 'utf8');

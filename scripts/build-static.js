@@ -30,13 +30,13 @@ async function collectFiles(directory) {
 
 async function build({ pages = false } = {}) {
   // Validate all inputs before replacing the previous output.
-  const files = ['index.html'];
+  const files = ['404.html'];
   for (const directory of PUBLIC_DIRECTORIES) {
     const source = await fs.lstat(path.join(ROOT, directory));
     if (!source.isDirectory() || source.isSymbolicLink()) throw new Error(`Directorio público no válido: ${directory}`);
     files.push(...await collectFiles(directory));
   }
-  const required = ['index.html', path.join('assets', 'landing-system.css'), path.join('assets', 'clientes.css')];
+  const required = ['404.html', path.join('assets', 'landing-system.css'), path.join('assets', 'clientes.css')];
   for (const landing of LANDINGS) required.push(path.join(landing, 'index.html'), path.join(landing, 'styles.css'));
   for (const relative of required) {
     const source = await fs.lstat(path.join(ROOT, relative));

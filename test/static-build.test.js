@@ -29,6 +29,7 @@ async function fixture() {
   await fs.mkdir(path.join(directory, 'scripts'));
   await fs.copyFile(path.join(root, 'scripts', 'build-static.js'), path.join(directory, 'scripts', 'build-static.js'));
   await fs.copyFile(path.join(root, 'index.html'), path.join(directory, 'index.html'));
+  await fs.copyFile(path.join(root, '404.html'), path.join(directory, '404.html'));
   for (const folder of [...slugs, 'assets']) await fs.cp(path.join(root, folder), path.join(directory, folder), { recursive: true });
   return directory;
 }
@@ -58,7 +59,7 @@ test('el build publica únicamente los archivos públicos y conserva sus recurso
     await fs.writeFile(path.join(directory, 'assets', 'private.js'), 'private script');
     build(directory);
 
-    const expected = ['index.html'];
+    const expected = ['404.html'];
     for (const folder of [...slugs, 'assets']) {
       const files = await filesUnder(path.join(root, folder));
       expected.push(...files.map(file => `${folder}/${file}`));
