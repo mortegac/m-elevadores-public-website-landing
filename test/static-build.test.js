@@ -59,7 +59,7 @@ test('el build publica únicamente los archivos públicos y conserva sus recurso
     await fs.writeFile(path.join(directory, 'assets', 'private.js'), 'private script');
     build(directory);
 
-    const expected = ['404.html'];
+    const expected = ['index.html', '404.html'];
     for (const folder of [...slugs, 'assets']) {
       const files = await filesUnder(path.join(root, folder));
       expected.push(...files.map(file => `${folder}/${file}`));

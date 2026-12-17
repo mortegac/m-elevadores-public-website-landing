@@ -36,6 +36,7 @@ async function assertLocalFile(reference, baseUrl, label) {
 test('el índice raíz permite abrir las tres landings sin servidor', async () => {
   const documentUrl = pathToFileURL(path.join(root, 'index.html'));
   const html = await fs.readFile(documentUrl, 'utf8');
+  assert.equal(elements(html, 'meta').find(meta => meta.name === 'robots')?.content, 'noindex');
   for (const link of elements(html, 'link').filter(link => ['stylesheet', 'icon'].includes(link.rel))) await assertLocalFile(link.href, documentUrl, 'Índice raíz');
   const cards = [...html.matchAll(/<a\b[^>]*class="home-card"[^>]*>([\s\S]*?)<\/a>/gi)];
   assert.equal(cards.length, slugs.length, 'Cada servicio debe tener una tarjeta');
